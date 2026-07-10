@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Lock, UserPlus, Loader2 } from "lucide-react";
-import { registerSchema, type RegisterFormData } from "~/lib/validations";
-import { useAuth } from "~/hooks/use-auth";
+import { registerSchema, type RegisterFormData } from "../lib/validations";
+import { useAuth } from "../hooks/auth-context";
 
 export default function Register() {
   const { register: registerUser } = useAuth();

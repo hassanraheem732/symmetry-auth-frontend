@@ -26,7 +26,15 @@ type Pages = {
   "/products": {
     params: {};
   };
+  "/products/new": {
+    params: {};
+  };
   "/products/:id": {
+    params: {
+      "id": string;
+    };
+  };
+  "/products/:id/edit": {
     params: {
       "id": string;
     };
@@ -42,7 +50,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/login" | "/register" | "/dashboard" | "/products" | "/products/:id" | "/admin" | "/graphql-demo";
+    page: "/" | "/login" | "/register" | "/dashboard" | "/products" | "/products/new" | "/products/:id" | "/products/:id/edit" | "/admin" | "/graphql-demo";
   };
   "routes/landing.tsx": {
     id: "routes/landing";
@@ -58,7 +66,7 @@ type RouteFiles = {
   };
   "routes/dashboard-layout.tsx": {
     id: "routes/dashboard-layout";
-    page: "/dashboard" | "/products" | "/products/:id" | "/admin" | "/graphql-demo";
+    page: "/dashboard" | "/products" | "/products/new" | "/products/:id" | "/products/:id/edit" | "/admin" | "/graphql-demo";
   };
   "routes/dashboard.tsx": {
     id: "routes/dashboard";
@@ -68,9 +76,17 @@ type RouteFiles = {
     id: "routes/products";
     page: "/products";
   };
+  "routes/product-new.tsx": {
+    id: "routes/product-new";
+    page: "/products/new";
+  };
   "routes/product-detail.tsx": {
     id: "routes/product-detail";
     page: "/products/:id";
+  };
+  "routes/product-edit.tsx": {
+    id: "routes/product-edit";
+    page: "/products/:id/edit";
   };
   "routes/admin.tsx": {
     id: "routes/admin";
@@ -90,7 +106,9 @@ type RouteModules = {
   "routes/dashboard-layout": typeof import("./app/routes/dashboard-layout.tsx");
   "routes/dashboard": typeof import("./app/routes/dashboard.tsx");
   "routes/products": typeof import("./app/routes/products.tsx");
+  "routes/product-new": typeof import("./app/routes/product-new.tsx");
   "routes/product-detail": typeof import("./app/routes/product-detail.tsx");
+  "routes/product-edit": typeof import("./app/routes/product-edit.tsx");
   "routes/admin": typeof import("./app/routes/admin.tsx");
   "routes/graphql-demo": typeof import("./app/routes/graphql-demo.tsx");
 };

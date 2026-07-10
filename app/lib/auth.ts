@@ -57,8 +57,8 @@ export const auth = {
   },
 
   async getCurrentUser(): Promise<User> {
-    const user = await apiClient.get <User> ("/auth/me");
-    return user
+  const response = await apiClient.get<{ user: User }>("/auth/me");
+  return response.user;
   },
 
   isAuthenticated(): boolean {

@@ -4,8 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Lock, Loader2, Chrome, Github } from "lucide-react";
 import { toast } from "sonner";
-import { loginSchema, type LoginFormData } from "~/lib/validations";
-import { useAuth } from "~/hooks/use-auth";
+import { loginSchema, type LoginFormData } from "../lib/validations";
+import { useAuth } from "../hooks/auth-context";
 
 export default function  login() {
   const navigate = useNavigate();

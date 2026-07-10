@@ -14,6 +14,11 @@ interface ApiErrorResponse {
   code?: string;
 }
 
+interface RequestConfig {
+  skipErrorToast?: boolean;
+  [key: string]: any;
+}
+
 class ApiClient {
   private instance: AxiosInstance;
   private accessToken: string | null = null;
@@ -25,18 +30,17 @@ class ApiClient {
 
   constructor() {
     this.instance = axios.create({
-      baseURL: "/api",
+      baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
       headers: {
         "Content-Type": "application/json",
       },
-      withCredentials: true, // Send cookies with requests
+      withCredentials: true,
     });
 
     this.setupInterceptors();
   }
 
   private setupInterceptors() {
-    // Request interceptor
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
         if (this.accessToken) {
@@ -47,12 +51,12 @@ class ApiClient {
       (error) => Promise.reject(error)
     );
 
-    // Response interceptor
     this.instance.interceptors.response.use(
       (response) => response,
       async (error: AxiosError<ApiErrorResponse>) => {
         const originalRequest = error.config as InternalAxiosRequestConfig & {
           _retry?: boolean;
+          skipErrorToast?: boolean;
         };
 
         if (error.response?.status === 401 && !originalRequest._retry) {
@@ -65,13 +69,18 @@ class ApiClient {
             return this.instance(originalRequest);
           } catch (refreshError) {
             this.clearTokens();
-            window.location.href = "/login";
+            if (window.location.pathname !== "/login") {
+              window.location.href = "/login";
+            }
             return Promise.reject(refreshError);
           }
         }
 
-        // Show error toast for non-401 errors    
-        if (error.response?.status && error.response.status !== 401) {
+        if (
+          error.response?.status &&
+          error.response.status !== 401 &&
+          !originalRequest.skipErrorToast
+        ) {
           const message = error.response.data?.message || "An error occurred";
           toast.error(message);
         }
@@ -116,7 +125,7 @@ class ApiClient {
   }
 
   public getAccessToken(): string | null {
-  return this.accessToken;
+    return this.accessToken;
   }
 
   public clearTokens() {
@@ -127,31 +136,30 @@ class ApiClient {
     return this.instance;
   }
 
-  // Convenience methods
-  async get<T>(url: string, config = {}) {
+  async get<T>(url: string, config: RequestConfig = {}) {
     const response = await this.instance.get<T>(url, config);
     return response.data;
   }
 
-  async post<T>(url: string, data?: unknown, config = {}) {
+  async post<T>(url: string, data?: unknown, config: RequestConfig = {}) {
     const response = await this.instance.post<T>(url, data, config);
     return response.data;
   }
 
-  async put<T>(url: string, data?: unknown, config = {}) {
+  async put<T>(url: string, data?: unknown, config: RequestConfig = {}) {
     const response = await this.instance.put<T>(url, data, config);
     return response.data;
   }
 
-  async patch<T>(url: string, data?: unknown, config = {}) {
+  async patch<T>(url: string, data?: unknown, config: RequestConfig = {}) {
     const response = await this.instance.patch<T>(url, data, config);
     return response.data;
   }
 
-  async delete<T>(url: string, config = {}) {
+  async delete<T>(url: string, config: RequestConfig = {}) {
     const response = await this.instance.delete<T>(url, config);
     return response.data;
   }
 }
 
-export const apiClient = new ApiClient(); 
+export const apiClient = new ApiClient();

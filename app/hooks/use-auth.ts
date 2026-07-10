@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { auth, type User } from "~/lib/auth";
+import { auth, type User } from "../lib/auth";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);

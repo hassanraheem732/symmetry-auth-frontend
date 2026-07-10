@@ -8,7 +8,9 @@ export default [
   layout("routes/dashboard-layout.tsx", [
     route("dashboard", "routes/dashboard.tsx"),
     route("products", "routes/products.tsx"),
+    route("products/new", "routes/product-new.tsx"),
     route("products/:id", "routes/product-detail.tsx"),
+    route("products/:id/edit", "routes/product-edit.tsx"),
     route("admin", "routes/admin.tsx"),
     route("graphql-demo", "routes/graphql-demo.tsx"),
   ]),
