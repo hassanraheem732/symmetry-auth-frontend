@@ -4,6 +4,7 @@ export default [
   index("routes/landing.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
+  route("oauth-callback", "routes/oauth-callback.tsx"),
   
   layout("routes/dashboard-layout.tsx", [
     route("dashboard", "routes/dashboard.tsx"),

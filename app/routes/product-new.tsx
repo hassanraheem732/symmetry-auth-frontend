@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { apiClient } from "../lib/api-client";
+import { getErrorMessage } from "../lib/http-error";
 
 interface Category {
   id: number;
@@ -50,11 +51,12 @@ export default function ProductNew() {
         imageUrl: imageUrl.trim() || undefined,
       });
       navigate("/products");
-    } catch (err: any) {
+    } catch (err) {
       setError(
-        err?.response?.data?.message ||
-          err?.response?.data?.error ||
+        getErrorMessage(
+          err,
           "Failed to create product. Check your role permissions (MANAGER/ADMIN required)."
+        )
       );
     } finally {
       setIsSubmitting(false);

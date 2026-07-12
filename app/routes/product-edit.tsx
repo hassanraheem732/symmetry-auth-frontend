@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { apiClient } from "../lib/api-client";
+import { getErrorMessage } from "../lib/http-error";
 
 interface Category {
   id: number;
@@ -11,11 +12,11 @@ interface Category {
 interface Product {
   id: number;
   name: string;
-  description?: string;
-  price: number;
+  description: string | null;
+  price: string | number;
   stock: number;
-  categoryId: number;
-  imageUrl?: string;
+  categoryId: number | null;
+  imageUrl: string | null;
 }
 
 export default function ProductEdit() {
@@ -33,30 +34,24 @@ export default function ProductEdit() {
   const [categoryId, setCategoryId] = useState("");
   const [imageUrl, setImageUrl] = useState("");
 
-  // Fetch categories and product data
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [categoriesData, productData] = await Promise.all([
-          apiClient.get<Category[]>("/api/products/categories"),
-          apiClient.get<Product>(`/api/products/${id}`),
-        ]);
-        
-        setCategories(categoriesData);
-        setName(productData.name);
-        setDescription(productData.description || "");
-        setPrice(productData.price.toString());
-        setStock(productData.stock.toString());
-        setCategoryId(productData.categoryId.toString());
-        setImageUrl(productData.imageUrl || "");
-      } catch (err) {
-        setError("Failed to load product data");
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    apiClient
+      .get<Category[]>("/api/products/categories")
+      .then((data) => setCategories(data))
+      .catch(() => setCategories([]));
 
-    if (id) fetchData();
+    apiClient
+      .get<Product>(`/api/products/${id}`)
+      .then((product) => {
+        setName(product.name);
+        setDescription(product.description ?? "");
+        setPrice(String(product.price));
+        setStock(String(product.stock));
+        setCategoryId(product.categoryId ? String(product.categoryId) : "");
+        setImageUrl(product.imageUrl ?? "");
+      })
+      .catch(() => setError("Failed to load product."))
+      .finally(() => setIsLoading(false));
   }, [id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,25 +63,24 @@ export default function ProductEdit() {
       return setError("Enter a valid price.");
     if (!stock || isNaN(Number(stock)) || Number(stock) < 0)
       return setError("Enter a valid stock quantity.");
-    if (!categoryId) return setError("Select a category.");
 
     setIsSubmitting(true);
     try {
-      await apiClient.put(`/api/products/${id}`, {
+      await apiClient.patch(`/api/products/${id}`, {
         name: name.trim(),
         description: description.trim() || undefined,
         price: Number(price),
         stock: Number(stock),
-        categoryId: Number(categoryId),
+        categoryId: categoryId ? Number(categoryId) : undefined,
         imageUrl: imageUrl.trim() || undefined,
       });
-      navigate("/products");
-    } catch (err: any) {
-      console.error("Update error:", err);
+      navigate(`/products/${id}`);
+    } catch (err) {
       setError(
-        err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          "Failed to update product."
+        getErrorMessage(
+          err,
+          "Failed to update product. Check your role permissions (MANAGER/ADMIN required)."
+        )
       );
     } finally {
       setIsSubmitting(false);
@@ -94,22 +88,18 @@ export default function ProductEdit() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
-      </div>
-    );
+    return <p className="text-gray-500">Loading product...</p>;
   }
 
   return (
     <div>
       <div className="mb-6">
         <Link
-          to="/products"
+          to={`/products/${id}`}
           className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Products
+          Back to Product
         </Link>
       </div>
 
@@ -132,7 +122,6 @@ export default function ProductEdit() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="input mt-1"
-              placeholder="Product name"
               disabled={isSubmitting}
             />
           </div>
@@ -146,7 +135,6 @@ export default function ProductEdit() {
               onChange={(e) => setDescription(e.target.value)}
               className="input mt-1"
               rows={3}
-              placeholder="Optional description"
               disabled={isSubmitting}
             />
           </div>
@@ -163,7 +151,6 @@ export default function ProductEdit() {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 className="input mt-1"
-                placeholder="0.00"
                 disabled={isSubmitting}
               />
             </div>
@@ -177,7 +164,6 @@ export default function ProductEdit() {
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
                 className="input mt-1"
-                placeholder="0"
                 disabled={isSubmitting}
               />
             </div>
@@ -211,7 +197,6 @@ export default function ProductEdit() {
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               className="input mt-1"
-              placeholder="Optional"
               disabled={isSubmitting}
             />
           </div>
@@ -224,10 +209,10 @@ export default function ProductEdit() {
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Updating...
+                Saving...
               </>
             ) : (
-              "Update Product"
+              "Save Changes"
             )}
           </button>
         </form>

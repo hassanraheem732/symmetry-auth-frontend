@@ -20,6 +20,9 @@ type Pages = {
   "/register": {
     params: {};
   };
+  "/oauth-callback": {
+    params: {};
+  };
   "/dashboard": {
     params: {};
   };
@@ -50,7 +53,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/login" | "/register" | "/dashboard" | "/products" | "/products/new" | "/products/:id" | "/products/:id/edit" | "/admin" | "/graphql-demo";
+    page: "/" | "/login" | "/register" | "/oauth-callback" | "/dashboard" | "/products" | "/products/new" | "/products/:id" | "/products/:id/edit" | "/admin" | "/graphql-demo";
   };
   "routes/landing.tsx": {
     id: "routes/landing";
@@ -63,6 +66,10 @@ type RouteFiles = {
   "routes/register.tsx": {
     id: "routes/register";
     page: "/register";
+  };
+  "routes/oauth-callback.tsx": {
+    id: "routes/oauth-callback";
+    page: "/oauth-callback";
   };
   "routes/dashboard-layout.tsx": {
     id: "routes/dashboard-layout";
@@ -103,6 +110,7 @@ type RouteModules = {
   "routes/landing": typeof import("./app/routes/landing.tsx");
   "routes/login": typeof import("./app/routes/login.tsx");
   "routes/register": typeof import("./app/routes/register.tsx");
+  "routes/oauth-callback": typeof import("./app/routes/oauth-callback.tsx");
   "routes/dashboard-layout": typeof import("./app/routes/dashboard-layout.tsx");
   "routes/dashboard": typeof import("./app/routes/dashboard.tsx");
   "routes/products": typeof import("./app/routes/products.tsx");

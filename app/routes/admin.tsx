@@ -9,8 +9,11 @@ import {
   Shield,
   UserCog,
   User,
+  Activity,
+  Tag,
 } from "lucide-react";
 import { apiClient } from "../lib/api-client";
+import { getErrorMessage } from "../lib/http-error";
 
 interface AppUser {
   id: number;
@@ -45,6 +48,34 @@ interface GeneratedKey {
   apiKey: string;
 }
 
+interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+interface SystemStats {
+  users: {
+    total: number;
+    byRole: { role: string; count: number }[];
+  };
+  sessions: {
+    active: number;
+  };
+  apiKeys: {
+    total: number;
+    active: number;
+  };
+}
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  timestamp: string;
+}
+
 export default function Admin() {
   const [users, setUsers] = useState<AppUser[]>([]);
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
@@ -56,11 +87,59 @@ export default function Admin() {
   const [generatedKey, setGeneratedKey] = useState<GeneratedKey | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
+  const [stats, setStats] = useState<SystemStats | null>(null);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+
+  const loadCategories = () => {
+    setIsLoadingCategories(true);
+    apiClient
+      .get<ApiEnvelope<{ categories: Category[] }>>("/api/categories")
+      .then((res) => setCategories(res.data.categories))
+      .catch(() => {})
+      .finally(() => setIsLoadingCategories(false));
+  };
+
+  const handleAddCategory = async () => {
+    const name = prompt("Enter category name:");
+    if (!name) return;
+    setIsAddingCategory(true);
+    try {
+      await apiClient.post("/api/categories", { name });
+      loadCategories();
+    } catch (err) {
+      alert(getErrorMessage(err, "Failed to create category (MANAGER+ required)."));
+    } finally {
+      setIsAddingCategory(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: number) => {
+    if (!confirm("Delete this category?")) return;
+    try {
+      await apiClient.delete(`/api/categories/${id}`);
+      loadCategories();
+    } catch {
+      alert("Failed to delete category (ADMIN required).");
+    }
+  };
+
+  const loadStats = () => {
+    setIsLoadingStats(true);
+    apiClient
+      .get<ApiEnvelope<SystemStats>>("/admin/stats")
+      .then((res) => setStats(res.data))
+      .catch(() => {})
+      .finally(() => setIsLoadingStats(false));
+  };
+
   const loadUsers = () => {
     setIsLoadingUsers(true);
     apiClient
-      .get<{ data: UsersResponse }>("/admin/users")
-      .then((res: any) => setUsers(res.data.users))
+      .get<ApiEnvelope<UsersResponse>>("/admin/users")
+      .then((res) => setUsers(res.data.users))
       .catch(() => setError("Failed to load users."))
       .finally(() => setIsLoadingUsers(false));
   };
@@ -68,8 +147,8 @@ export default function Admin() {
   const loadApiKeys = () => {
     setIsLoadingKeys(true);
     apiClient
-      .get<{ data: ApiKeysResponse }>("/admin/api-keys")
-      .then((res: any) => setApiKeys(res.data.apiKeys))
+      .get<ApiEnvelope<ApiKeysResponse>>("/admin/api-keys")
+      .then((res) => setApiKeys(res.data.apiKeys))
       .catch(() => setError("Failed to load API keys."))
       .finally(() => setIsLoadingKeys(false));
   };
@@ -77,6 +156,8 @@ export default function Admin() {
   useEffect(() => {
     loadUsers();
     loadApiKeys();
+    loadStats();
+    loadCategories();
   }, []);
 
   const handleRoleChange = async (userId: number, newRole: string) => {
@@ -85,10 +166,9 @@ export default function Admin() {
       setUsers((prev) =>
         prev.map((u) => (u.id === userId ? { ...u, role: newRole as AppUser["role"] } : u))
       );
-    } catch (err: any) {
+    } catch (err) {
       alert(
-        err?.response?.data?.message ||
-          "Failed to update role (you can't change your own role)."
+        getErrorMessage(err, "Failed to update role (you can't change your own role).")
       );
     }
   };
@@ -98,10 +178,9 @@ export default function Admin() {
     try {
       await apiClient.delete(`/admin/users/${userId}`);
       loadUsers();
-    } catch (err: any) {
+    } catch (err) {
       alert(
-        err?.response?.data?.message ||
-          "Failed to delete user (you can't delete your own account)."
+        getErrorMessage(err, "Failed to delete user (you can't delete your own account).")
       );
     }
   };
@@ -114,11 +193,14 @@ export default function Admin() {
 
     setIsGenerating(true);
     try {
-      const res: any = await apiClient.post("/admin/api-keys", { label, role });
+      const res = await apiClient.post<ApiEnvelope<GeneratedKey>>("/admin/api-keys", {
+        label,
+        role,
+      });
       setGeneratedKey(res.data);
       loadApiKeys();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to generate API key.");
+    } catch (err) {
+      alert(getErrorMessage(err, "Failed to generate API key."));
     } finally {
       setIsGenerating(false);
     }
@@ -338,6 +420,90 @@ export default function Admin() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Categories Section */}
+      <div className="mt-6 card">
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Tag className="h-5 w-5 text-gray-600" />
+            <h2 className="text-lg font-semibold">Categories</h2>
+            <span className="badge badge-viewer">{categories.length}</span>
+          </div>
+          <button
+            onClick={handleAddCategory}
+            disabled={isAddingCategory}
+            className="btn btn-primary btn-sm"
+          >
+            <Plus className="mr-1 h-4 w-4" />
+            Add Category
+          </button>
+        </div>
+
+        {isLoadingCategories ? (
+          <p className="py-4 text-center text-gray-500">Loading categories...</p>
+        ) : categories.length === 0 ? (
+          <p className="py-4 text-center text-gray-500">No categories yet.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1.5 text-sm"
+              >
+                <span>{cat.name}</span>
+                <button
+                  onClick={() => handleDeleteCategory(cat.id)}
+                  className="text-red-400 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* System Stats */}
+      <div className="mt-6">
+        <div className="mb-4 flex items-center gap-2">
+          <Activity className="h-5 w-5 text-gray-600" />
+          <h2 className="text-lg font-semibold">System Stats</h2>
+        </div>
+
+        {isLoadingStats ? (
+          <p className="text-gray-500">Loading stats...</p>
+        ) : !stats ? (
+          <p className="text-gray-500">Stats unavailable.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="card">
+              <p className="text-sm text-gray-600">Total Users</p>
+              <p className="mt-1 text-2xl font-bold">{stats.users.total}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {stats.users.byRole.map((r) => (
+                  <span
+                    key={r.role}
+                    className={`badge ${getRoleBadgeClass(r.role)}`}
+                  >
+                    {r.role}: {r.count}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="card">
+              <p className="text-sm text-gray-600">Active Sessions</p>
+              <p className="mt-1 text-2xl font-bold">{stats.sessions.active}</p>
+            </div>
+            <div className="card">
+              <p className="text-sm text-gray-600">API Keys</p>
+              <p className="mt-1 text-2xl font-bold">
+                {stats.apiKeys.active} / {stats.apiKeys.total}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">active / total</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

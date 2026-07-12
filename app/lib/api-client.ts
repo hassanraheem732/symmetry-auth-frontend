@@ -1,6 +1,7 @@
 import axios, {
   type AxiosError,
   type AxiosInstance,
+  type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from "axios";
 import { toast } from "sonner";
@@ -14,9 +15,8 @@ interface ApiErrorResponse {
   code?: string;
 }
 
-interface RequestConfig {
+interface RequestConfig extends AxiosRequestConfig {
   skipErrorToast?: boolean;
-  [key: string]: any;
 }
 
 class ApiClient {
