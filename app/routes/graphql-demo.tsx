@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Play, Loader2, Code, RefreshCw } from "lucide-react";
 import { apiClient } from "../lib/api-client";
+import { getErrorMessage } from "../lib/http-error";
 
 const QUERY_TEMPLATES = [
   {
@@ -75,6 +76,15 @@ const QUERY_TEMPLATES = [
   },
 ];
 
+interface GraphQLError {
+  message: string;
+}
+
+interface GraphQLResponse {
+  data?: unknown;
+  errors?: GraphQLError[];
+}
+
 export default function GraphQLDemo() {
   const [query, setQuery] = useState(QUERY_TEMPLATES[0].query);
   const [result, setResult] = useState("");
@@ -86,7 +96,7 @@ export default function GraphQLDemo() {
     const start = performance.now();
 
     try {
-      const res: any = await apiClient.post("/graphql", { query });
+      const res = await apiClient.post<GraphQLResponse>("/graphql", { query });
       setResponseTime(Math.round(performance.now() - start));
 
       if (res.errors) {
@@ -94,16 +104,11 @@ export default function GraphQLDemo() {
       } else {
         setResult(JSON.stringify(res.data ?? res, null, 2));
       }
-    } catch (error: any) {
+    } catch (error) {
       setResponseTime(Math.round(performance.now() - start));
       setResult(
         JSON.stringify(
-          {
-            error:
-              error?.response?.data?.errors ||
-              error?.response?.data ||
-              "Failed to execute query",
-          },
+          { error: getErrorMessage(error, "Failed to execute query") },
           null,
           2
         )
